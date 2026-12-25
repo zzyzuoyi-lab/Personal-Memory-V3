@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "3.1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^e-[a-f0-9]{32}$"
+    },
+    "action": {
+      "enum": [
+        "CREATE",
+        "UPDATE",
+        "MERGE",
+        "SUPERSEDE",
+        "REVIEW",
+        "DEFER",
+        "ARCHIVE",
+        "REJECT",
+        "RESTORE",
+        "UNDO",
+        "CLEANUP"
+      ]
+    },
+    "memory_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^m-[a-f0-9]{24}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "candidate_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^c-[a-f0-9]{24}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "revision": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "previous_revision": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "truth": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "attribution": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "decision": {
+          "enum": [
+            "supported",
+            "needs_review",
+            "rejected"
+          ]
+        },
+        "low_risk": {
+          "type": "boolean"
+        },
+        "issue": {
+          "enum": [
+            "wrong_fact",
+            "wrong_attribution",
+            "missing_evidence",
+            "correction",
+            "none"
+          ]
+        }
+      },
+      "required": [
+        "truth",
+        "attribution",
+        "value",
+        "reason",
+        "decision"
+      ]
+    },
+    "owner_confirmation": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "locator": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 800
+            },
+            "quote": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "date": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "locator",
+            "quote",
+            "date"
+          ]
+        }
+      ]
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reviewer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "client": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model_version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "identity_basis": {
+          "enum": [
+            "self_reported",
+            "unknown"
+          ]
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "agent_id",
+        "client",
+        "model",
+        "identity_basis",
+        "generated_at"
+      ]
+    },
+    "review_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "finding": {
+          "enum": [
+            "duplicate",
+            "support",
+            "parallel",
+            "conflict",
+            "supersession",
+            "needs_context",
+            "independent"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        }
+      },
+      "required": [
+        "finding",
+        "reason"
+      ]
+    },
+    "git_receipt": {
+      "type": "object"
+    },
+    "proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "head",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^r-[a-f0-9]{32}$"
+        },
+        "head": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "action",
+    "memory_id",
+    "candidate_id",
+    "revision",
+    "previous_revision",
+    "assessment",
+    "owner_confirmation",
+    "at"
+  ]
+}

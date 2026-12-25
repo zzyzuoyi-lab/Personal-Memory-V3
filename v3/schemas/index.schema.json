@@ -1,0 +1,402 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "3.1"
+        },
+        "kind": {
+          "const": "root"
+        },
+        "data_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 45
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 220
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 250
+              }
+            },
+            "required": [
+              "id",
+              "description",
+              "path"
+            ]
+          },
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "data_ref",
+        "domains"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "3.1"
+        },
+        "kind": {
+          "const": "domain"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 45
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 65
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 250
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "keywords": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 70
+                }
+              },
+              "preview": {
+                "type": "array",
+                "maxItems": 12,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 220
+                }
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "path",
+              "count"
+            ]
+          },
+          "maxItems": 1000
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "id",
+        "topics"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "3.1"
+        },
+        "kind": {
+          "const": "topic"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 65
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^m-[a-f0-9]{24}$"
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 250
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "type": {
+                "enum": [
+                  "identity",
+                  "preference",
+                  "trait",
+                  "cognition",
+                  "experience",
+                  "method",
+                  "project",
+                  "knowledge",
+                  "goal",
+                  "question",
+                  "meta"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 140
+              },
+              "summary": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 70
+                },
+                "maxItems": 30
+              },
+              "use_when": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 250
+                },
+                "maxItems": 30
+              },
+              "priority": {
+                "enum": [
+                  "normal",
+                  "high"
+                ]
+              },
+              "valid_from": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "valid_until": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "path",
+              "revision",
+              "type",
+              "title",
+              "summary",
+              "tags",
+              "use_when",
+              "priority"
+            ]
+          },
+          "maxItems": 40
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "id",
+        "entries"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "3.1"
+        },
+        "kind": {
+          "const": "catalog"
+        },
+        "entries": {
+          "type": "array",
+          "maxItems": 5000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^m-[a-f0-9]{24}$"
+              },
+              "type": {
+                "enum": [
+                  "identity",
+                  "preference",
+                  "trait",
+                  "cognition",
+                  "experience",
+                  "method",
+                  "project",
+                  "knowledge",
+                  "goal",
+                  "question",
+                  "meta"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 140
+              },
+              "summary": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 70
+                },
+                "maxItems": 30
+              },
+              "use_when": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 250
+                },
+                "maxItems": 30
+              },
+              "domains": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                },
+                "maxItems": 30
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "status": {
+                "enum": [
+                  "active",
+                  "archived"
+                ]
+              },
+              "priority": {
+                "enum": [
+                  "normal",
+                  "high"
+                ]
+              },
+              "valid_from": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "valid_until": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "route": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 220
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "title",
+              "summary",
+              "tags",
+              "use_when",
+              "domains",
+              "revision",
+              "status",
+              "priority",
+              "valid_from",
+              "valid_until",
+              "route"
+            ]
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "entries"
+      ]
+    }
+  ]
+}

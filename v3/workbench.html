@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>共享记忆审核</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;color:#20332b;background:#f4f6f1;margin:0}main{max-width:900px;margin:auto;padding:24px}h1{font-size:1.6rem}label{display:block;margin:.45rem 0}button,input,select,textarea{font:inherit;padding:.38rem;border:1px solid #a8b9ad;border-radius:5px}button{background:#ecf2ea;color:#133727;cursor:pointer}button:disabled{opacity:.5}textarea{width:100%;min-height:90px;box-sizing:border-box}section{padding:16px;background:white;border:1px solid #ccd8ce;border-radius:8px;margin:14px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}#status{color:#923721}
+</style>
+<main><h1>共享记忆审核</h1>
+<label>范围 <select id="queue"><option value="pending">待处理</option><option value="review">待本人确认</option><option value="processed">已处理</option></select></label>
+<button id="reload">刷新队列</button> <button id="next" disabled>下一页</button>
+<button id="feedback">查看纠错与漏召回反馈</button><div id="feedback-items" hidden></div>
+<p id="ref"></p><p id="status" role="status"></p><ul id="list"></ul>
+<section aria-label="候选证据" hidden id="detail"><h2 id="title"></h2><pre id="record"></pre></section>
+<form id="review"><section><h2>记录审核</h2>
+<label>操作 <select name="action"><option>CREATE</option><option>REVIEW</option><option>DEFER</option><option>REJECT</option><option>UPDATE</option><option>MERGE</option><option>SUPERSEDE</option><option>ARCHIVE</option><option>RESTORE</option><option>UNDO</option></select></label>
+<label>候选 ID <input name="candidate_id"></label>
+<label>正式记忆 ID <input name="memory_id"></label>
+<label>预期修订 <input name="expected_revision" type="number" min="0" value="0"></label>
+<label>真实性 <input name="truth" required></label><label>归属性 <input name="attribution" required></label>
+<label>价值 <input name="value" required></label><label>审核理由 <input name="reason" required></label>
+<label>审核者自报（未知可留空） <input name="reviewer_label" maxlength="100" placeholder="未知"></label>
+<label>语境比较 <select name="context_finding"><option value="">按需选择</option>
+<option>independent</option><option>parallel</option><option>support</option><option>duplicate</option>
+<option>conflict</option><option>supersession</option><option>needs_context</option></select></label>
+<label>语境比较依据 <input name="context_reason" placeholder="源证据及其范围 / 时间差异"></label>
+<label>结论 <select name="decision"><option value="supported">可支持</option><option value="needs_review">待复核</option><option value="rejected">拒绝</option></select></label>
+<label><input type="checkbox" name="low_risk"> 已明确为低风险</label>
+<label>本人确认定位、逐字引文和日期（JSON，可空）<textarea name="owner_confirmation" placeholder='{"locator":"...","quote":"...","date":"..."}'></textarea></label>
+<label>明确修改的字段（JSON，可空）<textarea name="patch"></textarea></label>
+<button>提交审核</button></section></form></main>
+<script>
+const $=id=>document.getElementById(id);
+let commit="",cursor="";
+async function api(action,args){
+ $("status").textContent="";
+ const r=await fetch("/api",{method:"POST",headers:{"Content-Type":"application/json","X-Memory-Action":"shared-memory-workbench"},body:JSON.stringify({action,args})});
+ const {result,error}=await r.json();
+ if(!r.ok||["unavailable","conflict","blocked"].includes(result.status))throw Error(error||result.reason);
+ return result;
+}
+async function load(after=""){
+ const data=await api("list",{state:$("queue").value,after});
+ commit=data.commit;cursor=data.next_after||"";
+ $("ref").textContent=data.data_ref+" · "+commit.slice(0,10);
+ $("next").disabled=!cursor;
+ $("list").replaceChildren();
+ $("detail").hidden=true;
+ $("review").elements.candidate_id.value="";
+ for(const item of data.items){
+  const li=document.createElement("li"), b=document.createElement("button");
+  b.textContent=(item.title||item.candidate_id||item.id)
+    +(item.queue_status==="processed_duplicate_pending"?"（已审核的重复副本）":"");
+  b.onclick=()=>{
+    $("detail").hidden=false;
+    $("title").textContent=b.textContent;
+    $("record").textContent=JSON.stringify(item,null,2);
+    $("review").elements.candidate_id.value=item.candidate_id||item.id;
+  };
+  li.append(b);
+  if(item.queue_status==="processed_duplicate_pending"){
+    const fix=document.createElement("button");
+    fix.textContent="清理重复副本";
+    fix.onclick=async()=>{try{await api("reconcile",{ident:item.id,expected_commit:commit});await load();}catch(err){error(err);}};
+    li.append(fix);
+  }
+  $("list").append(li);
+ }
+ if(!data.items.length)$("status").textContent="此范围暂无记录。";
+}
+function error(err){$("status").textContent=err.message;}
+$("feedback").onclick=async()=>{
+  try{
+    const report=await api("feedback",{limit:30});
+    $("feedback-items").hidden=false;
+    const pane=$("feedback-items");
+    pane.replaceChildren();
+    const counts=document.createElement("p");
+    counts.textContent="本页汇总 · "+JSON.stringify(report.counts_for_page);
+    pane.append(counts);
+    for(const item of report.recheck){
+      const line=document.createElement("p");
+      line.textContent=item.scenario+" · "+item.review_hint+" ";
+      for(const id of item.memory_ids){
+        const open=document.createElement("button");
+        open.textContent="查看 "+id;
+        open.onclick=async()=>{
+          try{
+            const result=await api("read",{ident:id,expected_commit:report.commit,
+              include_history:true,include_evidence:true});
+            $("detail").hidden=false;
+            $("title").textContent=id;
+            $("record").textContent=JSON.stringify(result.memory,null,2);
+            $("review").elements.memory_id.value=id;
+            if(result.memory)$("review").elements.expected_revision.value=result.memory.revision;
+          }catch(err){error(err);}
+        };
+        line.append(open);
+      }
+      pane.append(line);
+    }
+  }catch(err){error(err);}
+};
+$("reload").onclick=()=>load().catch(error);
+$("next").onclick=()=>load(cursor).catch(error);
+$("queue").onchange=()=>load().catch(error);
+$("review").onsubmit=async e=>{
+ e.preventDefault();
+ if(!commit){error(Error("请先读取共享队列"));return;}
+ const form=new FormData(e.target),get=k=>String(form.get(k)||"").trim();
+ const assessment=Object.fromEntries(["truth","attribution","value","reason","decision"].map(k=>[k,get(k)]));
+ assessment.low_risk=form.has("low_risk");
+ try{
+  const args={action:get("action"),assessment,expected_commit:commit,candidate_id:get("candidate_id"),memory_id:get("memory_id"),
+   expected_revision:Number(get("expected_revision")||0)};
+  const actor=get("reviewer_label");
+  args.reviewer={agent_id:actor||"unknown",client:"shared-workbench",model:null,
+    identity_basis:actor?"self_reported":"unknown",generated_at:new Date().toISOString()};
+  if(get("context_finding"))args.review_context={finding:get("context_finding"),reason:get("context_reason")};
+  for(const key of ["owner_confirmation","patch"])if(get(key))args[key]=JSON.parse(get(key));
+  const result=await api("review",args);
+  await load();
+  $("status").textContent="已提交 "+result.commit.slice(0,10);
+ }catch(err){error(err);}
+};
+load().catch(error);
+</script></html>

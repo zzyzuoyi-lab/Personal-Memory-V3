@@ -1,0 +1,13 @@
+{
+  "repository": "OWNER/PRIVATE_REPO",
+  "data_ref": "memory-data",
+  "schema_version": "3.1",
+  "index_root": "index/root.json",
+  "protocol_ref": "main",
+  "protocol_path": "v3/PROTOCOL.md",
+  "ranking": {
+    "semantic_weight": 0.6,
+    "lexical_min": 0.25,
+    "semantic_min": 0.55
+  }
+}
