@@ -2,13 +2,13 @@
 
 ## 选择安装方式
 
-建议先用 [一句话安装](../README.md#发给-agent-一句话)。若 Agent 已配置好空库，直接在下方启用 ChatGPT。需要手动安装时，再从准备副本开始。
+首次使用请选 [一句话安装](../README.md#发给-agent-一句话) 或按 [安装指南](../INSTALL.md) 运行 `python install.py`。脚本自动创建并核验个人私库、初始化空库、生成客户端文件。成功后跳过下方的手动初始化，直接启用 ChatGPT。仅在分步部署或恢复中断的安装时需要手动准备私人副本。
 
 ## 准备私人副本
 
 1. 从发布的干净文件包开始。用自己的账号新建一个空的 **Private** 仓库。只将这些模板文件放进去，使用独立 Git 历史。不要延用公开模板的远端地址。
 2. 仅在私人副本的 [config.json](config.json) 把 `OWNER/PRIVATE_REPO` 改为自己的完整仓库名，大小写与 GitHub 返回值一致。保留 `main`、`memory-data` 及协议路径。提交到该私人仓库的 `main`。确定本地文件与核准版本一致，记下完整 40 位提交 SHA。下文的 `APPROVED_CODE_SHA` 都指这次代码提交。
-3. 使用经本人授权的 GitHub CLI 账号。核实 `gh auth status` 和 `gh api repos/OWNER/PRIVATE_REPO --jq '{full_name,private,visibility}'`。仅当全名相符且可见性为 `private` 时继续。不要把令牌写进配置或提示词。
+3. 用 `gh api --hostname github.com user --jq '{login,id,type}'` 核对当前登录的个人账号。手动初始化也要求该账号拥有目标仓库。仓库必须为非 fork 私库，登录名和数字 ID 须与仓库所有者匹配。不要把令牌写进配置或提示词。
 4. 按 [离线体验](../README.md#离线体验) 安装 Python 依赖并检查空布局。以下命令在项目根目录运行，先替换两个占位符。
 
 ```sh

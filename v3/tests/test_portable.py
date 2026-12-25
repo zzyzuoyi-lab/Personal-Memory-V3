@@ -64,6 +64,7 @@ class TargetTests(TestCase):
     @patch("init_data.GitHub")
     def test_refuse_existing_branch(self, factory):
         remote = factory.return_value
+        remote.ref = "memory-data"
         remote.request.return_value = {"object":{"sha":PIN}}
         with self.assertRaises(Conflict):
             init_data.initialize(TARGET, PIN)
@@ -87,7 +88,8 @@ class TargetTests(TestCase):
         self.assertEqual(calls[2].args[1]["parents"], [])
         self.assertEqual(calls[3].args[1], {"ref":"refs/heads/memory-data","sha":commit})
         self.assertEqual(remote.read.call_count, 2)
-        self.assertGreaterEqual(remote.private.call_count, 4)
+        self.assertEqual(remote.verify_owned.call_count, 5)
+        remote.verify_owned.assert_called_with(remote.verify_owned.return_value)
 
     @patch("init_data.REPO", TARGET)
     @patch("init_data.GitHub")

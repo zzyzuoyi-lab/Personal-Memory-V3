@@ -62,6 +62,7 @@ class InstallTests(TestCase):
     def test_render_only_after_live_checks(self, factory):
         dest = self.base / "client"
         remote = factory.return_value
+        remote.verify_owned.return_value.full_name = self.target
         with patch.dict(install.CONFIG, repository=self.target):
             remote.verify_entrypoint.side_effect = PrivateRepositoryRequired()
             with self.assertRaises(PrivateRepositoryRequired):

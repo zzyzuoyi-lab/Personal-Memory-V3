@@ -5,12 +5,12 @@
 复制下面整行，发给能在你电脑上执行命令的 Agent。
 
 ```text
-请按 https://github.com/zzyzuoyi-lab/Personal-Memory-V3 根目录的 INSTALL.md 为我安装 Personal Memory V3，我授权你核对当前登录的 GitHub 个人账号后，在该账号下新建独立私有仓库，只上传干净模板并初始化空库，不导入旧资料，接入当前助手，验证后给我私库链接和 ChatGPT 自定义指令，并提醒我粘贴。
+请从 https://github.com/zzyzuoyi-lab/Personal-Memory-V3 安装 Personal Memory V3，按 INSTALL.md 运行 install.py setup，我授权你核对当前登录的 GitHub 个人账号后在该账号下新建独立私有仓库，仅上传干净模板并初始化空库，不导入旧资料，接入当前助手，验证后给我私库链接和 ChatGPT 自定义指令，并提醒我粘贴到 Chat。
 ```
 
-**安装时会在你的 GitHub 账号下新建私有仓库**，默认名为 `personal-memory-store`。如果重名，Agent 会另选新名字，保留已有仓库。账号不明确或没有建库权限时，Agent 应先停下，等你确认账号或完成授权。
+**安装脚本会在你自己的 GitHub 账号下新建私有仓库**，默认名为 `personal-memory-store`。遇到重名会另选新名字，保留已有仓库。脚本会核对登录账号、仓库所有者、数字 ID 和私有状态。核验失败就停止，不会继续初始化。
 
-建库由 Agent 按 [安装指南](INSTALL.md) 执行，单独运行 `install.py` 不会创建仓库。这个公开仓库只提供模板。安装过程不会保存这次对话，也不会把你的资料上传到这里。
+也可以[自行安装](INSTALL.md#本人运行)。准备好依赖并登录 GitHub CLI 后，运行 `python install.py`，选择新目录并确认自己的登录名。成功后脚本会给出私库链接、三份指令的位置和 ChatGPT 设置提醒。这个公开仓库只提供模板，安装时不会导入你的历史资料。
 
 ## 使用个人记忆
 

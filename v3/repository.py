@@ -3,6 +3,7 @@ import base64
 from collections import OrderedDict
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
+from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
@@ -20,11 +21,11 @@ REPO = CONFIG["repository"]
 PLACEHOLDER = "OWNER/PRIVATE_REPO"
 
 
-def require_target():
+def require_target(repo):
     """Refuse unsafe identifiers before any request or GraphQL interpolation."""
-    if (not isinstance(REPO, str) or REPO.casefold() == PLACEHOLDER.casefold()
-            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}", REPO)
-            or REPO.split("/")[1] in {".", ".."}):
+    if (not isinstance(repo, str) or repo.casefold() == PLACEHOLDER.casefold()
+            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}", repo)
+            or repo.split("/")[1] in {".", ".."}):
         raise PrivateRepositoryRequired("Configure a private OWNER/REPO in v3/config.json")
     if CONFIG.get("protocol_ref") != "main" or CONFIG.get("data_ref") != "memory-data":
         raise PrivateRepositoryRequired("Use main for code and memory-data for data")
@@ -94,21 +95,57 @@ def gh(path, payload=None, missing=False, method="POST"):
         raise Unavailable("invalid GitHub response") from error
 
 
+@dataclass(frozen=True)
+class Account:
+    login: str
+    id: int
+
+    @classmethod
+    def parse(cls, user):
+        if (not isinstance(user, dict) or user.get("type") != "User"
+                or not isinstance(user.get("login"), str)
+                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}", user["login"])
+                or type(user.get("id")) is not int or user["id"] <= 0):
+            raise PrivateRepositoryRequired("Cannot verify a personal GitHub account")
+        return cls(user["login"], user["id"])
+
+
+@dataclass(frozen=True)
+class OwnedStore:
+    account: Account
+    full_name: str
+    id: int
+
+    @classmethod
+    def verify(cls, account, full_name, meta):
+        if (not isinstance(meta, dict) or meta.get("full_name") != full_name
+                or full_name.split("/")[0] != account.login
+                or Account.parse(meta.get("owner")) != account
+                or type(meta.get("id")) is not int or meta["id"] <= 0
+                or meta.get("private") is not True or meta.get("visibility") != "private"
+                or meta.get("fork") is not False):
+            raise PrivateRepositoryRequired("Expected a private, non-fork repository owned by the active user")
+        return cls(account, full_name, meta["id"])
+
+
 class GitHub:
-    def __init__(self, ref=None, request=gh):
-        require_target()
+    def __init__(self, ref=None, request=gh, *, setup_target=None):
+        if setup_target is not None and REPO != PLACEHOLDER:
+            raise PrivateRepositoryRequired("A configured installation cannot redirect its repository")
+        self.repo = REPO if setup_target is None else setup_target
+        require_target(self.repo)
         self.ref = ref or CONFIG["data_ref"]
         if self.ref != CONFIG["data_ref"] and not re.fullmatch(r"memory-v3-(?:test-[a-z0-9-]{1,45}|review-r-[a-f0-9]{32})", self.ref):
             raise ValueError("ref must be the configured data ref or an explicit V3.1 test ref")
         self.request = request
-        self.base = "repos/" + REPO
+        self.base = "repos/" + self.repo
         self._lock = RLock()
         self._last_check = None
         self._trees = OrderedDict()
         self._objects = OrderedDict()
 
     def _query(self, fields):
-        owner, name = REPO.split("/")
+        owner, name = self.repo.split("/")
         query = ('query {repository(owner:"%s",name:"%s"){ nameWithOwner isPrivate visibility %s }}'
                  % (owner, name, fields))
         try:
@@ -118,7 +155,7 @@ class GitHub:
                 self._last_check = None
             raise
         repo = (result.get("data") or {}).get("repository")
-        if (not repo or repo.get("nameWithOwner") != REPO
+        if (not repo or repo.get("nameWithOwner") != self.repo
                 or repo.get("isPrivate") is not True or repo.get("visibility") != "PRIVATE"):
             with self._lock:
                 self._last_check = None
@@ -129,11 +166,22 @@ class GitHub:
 
     def private(self):
         meta = self.request(self.base)
-        if (not isinstance(meta, dict) or meta.get("full_name") != REPO
+        if (not isinstance(meta, dict) or meta.get("full_name") != self.repo
                 or meta.get("private") is not True or meta.get("visibility") != "private"):
             with self._lock:
                 self._last_check = None
             raise PrivateRepositoryRequired("private repository identity not verified")
+        return meta
+
+    def verify_owned(self, expected=None):
+        """Bind bootstrap operations to the same authenticated person and repository ID."""
+        account = Account.parse(self.request("user"))
+        if expected is not None and account != expected.account:
+            raise PrivateRepositoryRequired("Active GitHub account changed during setup")
+        current = OwnedStore.verify(account, self.repo, self.private())
+        if expected is not None and expected != current:
+            raise PrivateRepositoryRequired("Repository identity changed during setup")
+        return current
 
     def head(self):
         # One authenticated round trip also binds the private repository to its head.
@@ -188,8 +236,9 @@ class GitHub:
                     raise Unavailable("runtime differs from approved release")
         if not allow_workspace_updates:
             remote = self.read(pinned,"v3/config.json")
-        fields = ("repository","protocol_ref","protocol_path","data_ref","schema_version","index_root")
-        if not remote or any(remote.get(field)!=CONFIG[field] for field in fields):
+        fields = ("protocol_ref","protocol_path","data_ref","schema_version","index_root")
+        if (not isinstance(remote, dict) or remote.get("repository") != self.repo
+                or any(remote.get(field)!=CONFIG[field] for field in fields)):
             raise Unavailable("remote protocol version or pointer mismatch")
         return pinned
 

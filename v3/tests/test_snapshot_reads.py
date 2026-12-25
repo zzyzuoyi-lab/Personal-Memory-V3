@@ -241,10 +241,11 @@ class GitTransportTests(unittest.TestCase):
 
     def test_pin_only_accepts_identical_runtime_trees_when_requested(self):
         from repository import CONFIG
+        config = {**CONFIG, "repository": self.remote.repo}
         self.remote.private=Mock()
-        self.remote.read=Mock(return_value=CONFIG)
+        self.remote.read=Mock(return_value=config)
         self.remote.request=Mock(return_value={"object":{"sha":self.commit}})
-        raw=canonical(CONFIG)
+        raw=canonical(config)
         oid=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
         objects={f"{k}{i}":{"oid":"1"*40} for k in ("old","new") for i in range(3)}
         objects.update(ref={"target":{"oid":self.commit}},
